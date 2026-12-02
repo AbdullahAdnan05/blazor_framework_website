@@ -1,0 +1,46 @@
+@page "/banners"
+@using Microsoft.AspNetCore.Components.QuickGrid
+@using Microsoft.EntityFrameworkCore
+@using OnlineShopBlazor.Models.Db
+@using OnlineShopBlazor.Models.Db
+@implements IAsyncDisposable
+@inject IDbContextFactory<OnlineShopBlazor.Models.Db.OnlineShopContext> DbFactory
+@inject NavigationManager NavigationManager
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize(Roles = "admin")]
+<PageTitle>Banners</PageTitle>
+
+<h1>Banners</h1>
+
+<p>
+    <a class="btn btn-info p-1" href="banners/create">Create New</a>
+</p>
+
+<QuickGrid Class="table" Items="context.Banners">
+    <PropertyColumn Property="banner => banner.Title" />
+    <PropertyColumn Property="banner => banner.SubTitle" />
+    @* <PropertyColumn Property="banner => banner.ImageName" /> *@
+    <TemplateColumn Context="banner">
+        <img src="@($"images/banners/{banner.ImageName}")" alt="@banner.Title" style="max-width: 100px; max-height: 100px;" />
+    </TemplateColumn>
+    <PropertyColumn Property="banner => banner.Priority" />
+    <PropertyColumn Property="banner => banner.Link" />
+    <PropertyColumn Property="banner => banner.Position" />
+
+    <TemplateColumn Context="banner">
+        <a class="btn btn-info p-1" href="@($"banners/edit?id={banner.Id}")">Edit</a> |
+        <a class="btn btn-secondary p-1" href="@($"banners/details?id={banner.Id}")">Details</a> |
+        <a class="btn btn-danger p-1" href="@($"banners/delete?id={banner.Id}")">Delete</a>
+    </TemplateColumn>
+</QuickGrid>
+
+@code {
+    private OnlineShopContext context = default!;
+
+    protected override void OnInitialized()
+    {
+        context = DbFactory.CreateDbContext();
+    }
+
+    public async ValueTask DisposeAsync() => await context.DisposeAsync();
+}

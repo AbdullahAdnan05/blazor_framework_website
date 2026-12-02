@@ -1,0 +1,49 @@
+﻿@rendermode InteractiveServer
+<div class="product_thumb">
+    <a href="/ProductDetails?id=@Model.Id">
+        <img class="primary_img" src="/images/products/@Model.Image" alt="consectetur">
+    </a>
+    @if (Model.Discount != null && Model.Price > 0 && Model.Discount > 0)
+    {
+
+        decimal? discountPercentage;
+        discountPercentage = (Model.Discount.GetValueOrDefault(0) / Model.Price.GetValueOrDefault(0)) * 100;
+
+        <div class="product_label">
+            <span>
+                -@discountPercentage.GetValueOrDefault(0).ToString("F0")%
+            </span>
+        </div>
+    }
+
+</div>
+<div class="product_content grid_content text-center">
+
+    <h4 class="product_name"><a href="/ProductDetails?id=@Model.Id">@Model.Title</a></h4>
+    @if (Model.Discount != null && Model.Discount > 0)
+    {
+        decimal? discountedPrice;
+        discountedPrice = Model.Price.GetValueOrDefault(0) - Model.Discount.GetValueOrDefault(0);
+        <div class="price_box">
+            <span class="current_price">$@discountedPrice.GetValueOrDefault(0).ToString("F")</span>
+            <span class="old_price">$@Model.Price.GetValueOrDefault(0).ToString("F")</span>
+        </div>
+    }
+    else
+    {
+        <div class="price_box">
+            <span class="current_price">@Model.Price.GetValueOrDefault(0).ToString("F")</span>
+        </div>
+    }
+
+    <div class="add_to_cart">
+        @* <a class="btn btn-primary" href="#" data-tippy="Add To Cart" data-tippy-inertia="true" data-tippy-delay="50" data-tippy-arrow="true" data-tippy-placement="top">Add To Cart</a> *@
+        <OnlineShopBlazor.Components.Pages.Common.AddToCartButtonComponent ProductId="@Model.Id" />
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public Product Model { get; set; } = new Product();
+
+}

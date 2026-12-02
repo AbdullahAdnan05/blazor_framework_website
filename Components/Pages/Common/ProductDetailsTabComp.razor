@@ -1,0 +1,51 @@
+﻿@using OnlineShopBlazor.Components.Pages.Admin.Products
+@rendermode InteractiveServer
+<Tabs>
+    <Tab Title="Product Description" Active="true">
+        <Content>
+            <div class="product_info_content">
+                @((MarkupString)(Product.FullDisc?.Replace("\n", "<br />")?.Replace("\r", "<br />")?.Replace("\r\n", "<br />")))
+            </div>
+            
+        </Content>
+    </Tab>
+    <Tab Title="Reviews">
+        <Content>
+            <OnlineShopBlazor.Components.Pages.Common.CommentComponent Product="@Product" />
+        </Content>
+    </Tab>
+    <Tab Title="Tags">
+        <Content>
+            <div class="product_info_content">
+                @if (!string.IsNullOrEmpty(Product.Tags))
+                {
+                    <span>Tags: </span>
+                    @foreach (var tag in Product.Tags.Split(','))
+                    {
+                        <li>
+                            <a>@tag</a>
+                        </li>
+                    }
+                }
+                else
+                {
+                    <span>Tags: </span>
+                    <p>No tags available.</p>
+                }
+            
+            </div>
+        </Content>
+    </Tab>
+    <Tab Title="Custom Tab Video">
+        <Content>
+            <div class="product_tab_vidio text-center">
+                <iframe width="729" height="410" src="@Product.VideoUrl" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+            </div>
+        </Content>
+    </Tab>
+</Tabs>
+
+@code {
+    [Parameter]
+    public Product Product{ get; set; } = new Product();
+}

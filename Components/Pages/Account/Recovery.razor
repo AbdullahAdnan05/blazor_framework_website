@@ -1,0 +1,313 @@
+﻿@page "/recovery"
+@using OnlineShopBlazor.Models.ViewModels
+@using Microsoft.EntityFrameworkCore
+@using OnlineShopBlazor.Models.Db
+@using FluentValidation
+@using Blazored.FluentValidation
+@using System.Net.Mail
+@inject IValidator<RecoveryViewModel> Validator
+@inject IDbContextFactory<OnlineShopBlazor.Models.Db.OnlineShopContext> DbFactory
+@inject NavigationManager NavigationManager
+@inject OnlineShopBlazor.Models.Services.LoginService _loginService
+@rendermode InteractiveServer
+
+<PageTitle>Recovery</PageTitle>
+
+<style>
+    /* 1. Main Background Wrapper */
+    .page-background-wrapper {
+        position: relative;
+        /* The gradient animation you requested */
+        background: linear-gradient(-45deg, #74ebd5, #9face6, #f5f7fa);
+        background-size: 400% 400%;
+        animation: gradientBG 15s ease infinite;
+        min-height: 75vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 40px 15px;
+        overflow: hidden; /* This keeps bubbles from expanding the page size */
+    }
+
+    @@keyframes gradientBG {
+        0% {
+            background-position: 0% 50%;
+        }
+
+        50% {
+            background-position: 100% 50%;
+        }
+
+        100% {
+            background-position: 0% 50%;
+        }
+    }
+
+    /* 2. Floating Bubbles Container */
+    .bubbles {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 0; /* Keeps bubbles in the back */
+        pointer-events: none; /* Prevents bubbles from blocking your mouse clicks */
+    }
+
+    /* 3. Individual Bubble Styling & Animation */
+    .bubble {
+        position: absolute;
+        bottom: -120px; /* Start below the screen */
+        background-color: rgba(255, 255, 255, 0.25); /* Semi-transparent white */
+        border-radius: 50%;
+        animation: floatUp infinite ease-in;
+    }
+
+        /* Randomizing size, position, and speed for each bubble */
+        .bubble:nth-child(1) {
+            width: 40px;
+            height: 40px;
+            left: 10%;
+            animation-duration: 8s;
+        }
+
+        .bubble:nth-child(2) {
+            width: 80px;
+            height: 80px;
+            left: 20%;
+            animation-duration: 12s;
+            animation-delay: 2s;
+        }
+
+        .bubble:nth-child(3) {
+            width: 50px;
+            height: 50px;
+            left: 35%;
+            animation-duration: 7s;
+            animation-delay: 4s;
+        }
+
+        .bubble:nth-child(4) {
+            width: 90px;
+            height: 90px;
+            left: 50%;
+            animation-duration: 11s;
+        }
+
+        .bubble:nth-child(5) {
+            width: 35px;
+            height: 35px;
+            left: 65%;
+            animation-duration: 6s;
+            animation-delay: 1s;
+        }
+
+        .bubble:nth-child(6) {
+            width: 110px;
+            height: 110px;
+            left: 75%;
+            animation-duration: 14s;
+            animation-delay: 3s;
+        }
+
+        .bubble:nth-child(7) {
+            width: 45px;
+            height: 45px;
+            left: 85%;
+            animation-duration: 9s;
+            animation-delay: 5s;
+        }
+
+    @@keyframes floatUp {
+        0% {
+            transform: translateY(0) scale(0.8);
+            opacity: 0;
+        }
+
+        10% {
+            opacity: 1; /* Fade in */
+        }
+
+        80% {
+            opacity: 0.8;
+        }
+
+        100% {
+            transform: translateY(-800px) scale(1.2); /* Float up and grow slightly */
+            opacity: 0; /* Fade out at the top */
+        }
+    }
+
+    /* 4. Elevate the Card over the bubbles */
+    .form-container {
+        z-index: 1; /* Ensures the card is clickable and sits above the animation */
+        position: relative;
+    }
+</style>
+
+<div class="page-background-wrapper">
+
+    <!-- CSS Bubbles -->
+    <div class="bubbles">
+        <div class="bubble"></div>
+        <div class="bubble"></div>
+        <div class="bubble"></div>
+        <div class="bubble"></div>
+        <div class="bubble"></div>
+        <div class="bubble"></div>
+        <div class="bubble"></div>
+    </div>
+
+    <!-- Your Form Container -->
+    <div class="container form-container">
+        <div class="row">
+            <div class="col-md-5 mx-auto">
+                <div class="card shadow-lg border border-light-subtle rounded-4 bg-white bg-opacity-75" style="backdrop-filter: blur(5px);">
+                    <div class="card-body p-4">
+                        <h3 class="card-title text-center mb-4">Recovery</h3>
+                        <EditForm method="post" Model="RecoveryModel" OnValidSubmit="HandleValidSubmit" FormName="recovery" Enhance>
+                            <FluentValidationValidator Validator="Validator" />
+                            @if (!string.IsNullOrEmpty(_errorMessage))
+                            {
+                                <div class="alert alert-danger">@_errorMessage</div>
+                            }
+
+                            <div class="mb-3">
+                                <label for="email" class="form-label">Email:</label>
+                                <InputText id="email" @bind-Value="RecoveryModel.Email" class="form-control" />
+                                <ValidationMessage For="() => RecoveryModel.Email" class="text-danger" />
+                            </div>
+
+                            <button type="submit" class="btn btn-secondary w-100 mt-2" disabled="@(loading ? "disabled" : null)">
+                                @if (loading)
+                                {
+                                    <Spinner Class="me-3" Type="SpinnerType.Dots" Color="SpinnerColor.Light" />
+                                }
+                                else
+                                {
+                                    <span>Recovery</span>
+                                }
+                            </button>
+                        </EditForm>
+                    </div>
+                    <div class="card-footer bg-light border-top-0 text-center py-3 rounded-bottom-4">
+                        <span class="text-muted small">Want to create an account?</span>
+                        <a href="/register" class="text-secondary text-decoration-none small fw-semibold ms-1">Register here</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* @page "/recovery"
+@using OnlineShopBlazor.Models.ViewModels
+@using Microsoft.EntityFrameworkCore
+@using OnlineShopBlazor.Models.Db
+@using FluentValidation
+@using Blazored.FluentValidation
+@using System.Net.Mail
+@inject IValidator<RecoveryViewModel> Validator
+@inject IDbContextFactory<OnlineShopBlazor.Models.Db.OnlineShopContext> DbFactory
+@inject NavigationManager NavigationManager
+@inject OnlineShopBlazor.Models.Services.LoginService _loginService
+@rendermode InteractiveServer
+
+<PageTitle>Recovery</PageTitle>
+
+<br />
+<div class="row" style="margin-top: 120px;">
+    <div class="col-md-4 mx-auto">
+        <!-- Using Blazor Bootstrap inspired structured Card layout -->
+        <div class="card shadow-lg border border-light-subtle rounded-4">
+            <div class="card-body p-4">
+                <h3 class="card-title text-center mb-4">Recovery</h3>
+                <EditForm method="post" Model="RecoveryModel" OnValidSubmit="HandleValidSubmit" FormName="recovery" Enhance>
+                    <FluentValidationValidator Validator="Validator" />
+                    @if (!string.IsNullOrEmpty(_errorMessage))
+                    {
+                        <div class="alert alert-danger">@_errorMessage</div>
+                    }
+
+                    <div class="mb-3">
+                        <label for="email" class="form-label">Email:</label>
+                        <InputText id="email" @bind-Value="RecoveryModel.Email" class="form-control" />
+                        <ValidationMessage For="() => RecoveryModel.Email" class="text-danger" />
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary" disabled="@(loading ? "disabled" : null)">
+                        @if (loading)
+                        {
+                            <Spinner Class="me-3" Type="SpinnerType.Dots" Color="SpinnerColor.Light" />
+                        }
+                        else
+                        {
+                            <span>
+                                Recovery
+                            </span>
+                        }
+                    </button>
+                </EditForm>
+
+            </div>
+            <div class="card-footer bg-light border-top-0 text-center py-3 rounded-bottom-4">
+                <span class="text-muted small">Want to create an account?</span>
+                <a href="/register" class="text-primary text-decoration-none small fw-semibold ms-1">Register here</a>
+            </div>
+        </div>
+    </div>
+</div> *@
+
+
+@code {
+    [SupplyParameterFromForm]
+    private RecoveryViewModel RecoveryModel { get; set; } = new();
+
+    private string? _errorMessage = null;
+
+    private bool loading = false;
+
+    private async Task HandleValidSubmit()
+    {
+        loading = true;
+        await Task.Delay(1500);
+        ////-------------------------------------------
+
+        using var _context = DbFactory.CreateDbContext();
+
+        var foundUser = _context.Users.FirstOrDefault(x => x.Email == RecoveryModel.Email.ToLower().Trim());
+        if (foundUser == null)
+        {
+            _errorMessage = "Email is not exist";
+            loading = false;
+
+            return;
+        }
+
+        ////-------------------------------------------
+
+        foundUser.RecoveryCode = new Random().Next(10000, 100000);
+        _context.Users.Update(foundUser);
+        _context.SaveChanges();
+
+        ////-------------------------------------------
+
+        MailMessage mail = new MailMessage();
+        SmtpClient SmtpServer = new SmtpClient("smtp.gmail.com");
+
+        mail.From = new MailAddress("adnanabdulla54321@gmail.com");
+        mail.To.Add(foundUser.Email);
+        mail.Subject = "Recovery code";
+        mail.Body = "youre recovery code:" + foundUser.RecoveryCode;
+
+        SmtpServer.Port = 587;
+        SmtpServer.Credentials = new System.Net.NetworkCredential("adnanabdulla54321@gmail.com", "sanh prrb zibq jhyo");
+        SmtpServer.EnableSsl = true;
+
+        await SmtpServer.SendMailAsync(mail);
+
+        loading = false;
+        NavigationManager.NavigateTo("/resetpassword");
+
+    }
+}

@@ -1,0 +1,113 @@
+﻿@page "/login"
+@using OnlineShopBlazor.Models.ViewModels
+@using Microsoft.EntityFrameworkCore
+@using OnlineShopBlazor.Models.Db
+@using FluentValidation
+@using Blazored.FluentValidation
+@inject IValidator<LoginViewModel> Validator
+@inject IDbContextFactory<OnlineShopBlazor.Models.Db.OnlineShopContext> DbFactory
+@inject NavigationManager NavigationManager
+@inject OnlineShopBlazor.Models.Services.LoginService _loginService
+@inject IJSRuntime JS
+@rendermode InteractiveServer
+
+<PageTitle>Login</PageTitle>
+
+<div class="row" style="margin-top: 120px;">
+    <div class="col-md-4 mx-auto">
+        <!-- Using Blazor Bootstrap inspired structured Card layout -->
+        <div class="card shadow-lg border border-light-subtle rounded-4">
+            <div class="card-body p-4">
+                <h3 class="card-title text-center mb-4">Login</h3>
+                <EditForm method="post" Model="LoginModel" OnValidSubmit="HandleValidSubmit" FormName="login" Enhance>
+                    <FluentValidationValidator Validator="Validator" />
+                    @if (!string.IsNullOrEmpty(_errorMessage))
+                    {
+                        <div class="alert alert-danger">@_errorMessage</div>
+                    }
+
+                    <div class="mb-3">
+                        <label for="email" class="form-label">Email:</label>
+                        <InputText id="email" @bind-Value="LoginModel.Email" class="form-control" />
+                        <ValidationMessage For="() => LoginModel.Email" class="text-danger" />
+                    </div>
+                    <div class="mb-3">
+                        <label for="password" class="form-label">Password:</label>
+                        <InputText id="password" @bind-Value="LoginModel.Password" class="form-control" />
+                        <ValidationMessage For="() => LoginModel.Password" class="text-danger" />
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100 mt-2" disabled="@(loading ? "disabled" : null)">
+                        @if (loading)
+                        {
+                            <Spinner Class="me-3" Type="SpinnerType.Dots" Color="SpinnerColor.Light" />
+                        }
+                        else
+                        {
+                            <span>Login</span>
+                        }
+                    </button>
+                </EditForm>
+                
+            </div>
+            <div class="card-footer bg-light border-top-0 text-center py-3 rounded-bottom-4">
+                <span class="text-muted small">Want to create an account?</span>
+                <a href="/register" class="text-primary text-decoration-none small fw-semibold ms-1">Register here</a>
+            </div>
+            <div class="card-footer bg-light border-top-0 text-center py-3 rounded-bottom-4">
+                <span class="text-muted small">Forget Password?</span>
+                <a href="/recovery" class="text-primary text-decoration-none small fw-semibold ms-1">Reset it here</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+@code {
+    // [SupplyParameterFromForm]
+    // private LoginViewModel LoginModel { get; set; } = new();
+
+    // private string? _errorMessage = null;
+
+    // private async Task HandleValidSubmit()
+    // {
+
+    //     bool success = await _loginService.LoginAsync(LoginModel.Email, LoginModel.Password);
+
+    //     if (success)
+    //     {
+    //         NavigationManager.NavigateTo("/");
+    //     }
+    //     else
+    //     {
+    //         _errorMessage = "Invalid username or password.";
+    //     }
+
+    // }
+    // Use the User model directly for binding
+    [SupplyParameterFromForm]
+    public LoginViewModel LoginModel { get; set; } = new();
+
+    private string? _errorMessage = null;
+    private bool loading = false;
+
+    private async Task HandleValidSubmit()
+    {
+        loading = true;
+        await Task.Delay(1500);
+
+        using var _context = DbFactory.CreateDbContext();
+        var user = await _context.Users.FirstOrDefaultAsync(x => x.Email == LoginModel.Email.ToLower().Trim() && x.Password == LoginModel.Password.Trim());
+
+        if (user != null)
+        {
+            await JS.InvokeVoidAsync("submitLoginForm", LoginModel.Email, LoginModel.Password);
+        }
+        else
+        {
+            _errorMessage = "Invalid username or password.";
+            loading = false;
+        }
+
+    }
+}
